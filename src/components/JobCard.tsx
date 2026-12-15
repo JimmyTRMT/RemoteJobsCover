@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CATEGORY_LABELS, REGION_LABELS, SENIORITY_LABELS, formatSalary, timeAgo } from "@/lib/jobs/labels";
+import { CATEGORY_LABELS, CONTRACT_LABELS, EOR_LABEL, REGION_LABELS, SENIORITY_LABELS, formatSalary, timeAgo } from "@/lib/jobs/labels";
 import type { JobListItem } from "@/lib/jobs/search";
-import { SOURCE_INFO, type Category, type Region, type Seniority, type SourceName } from "@/lib/jobs/types";
+import { SOURCE_INFO, type Category, type Contract, type Region, type Seniority, type SourceName } from "@/lib/jobs/types";
 
 /** One row of the results list: plain text, separated from its neighbours by a 1px rule. */
 export function JobCard({ job }: { job: JobListItem }) {
@@ -19,6 +19,8 @@ export function JobCard({ job }: { job: JobListItem }) {
         <p className="mt-1.5 flex flex-wrap gap-x-4 text-sm text-ardoise">
           <span>{CATEGORY_LABELS[job.category as Category] ?? job.category}</span>
           {job.seniority !== "unknown" && <span>{SENIORITY_LABELS[job.seniority as Seniority]}</span>}
+          {job.contract !== "unknown" && job.contract !== "fulltime" && <span className="font-medium text-petrole">{CONTRACT_LABELS[job.contract as Contract]}</span>}
+          {job.eor && <span className="font-medium text-petrole">{EOR_LABEL}</span>}
           {job.regions.slice(0, 4).map((r) => (
             <span key={r}>{REGION_LABELS[r as Region] ?? r}</span>
           ))}

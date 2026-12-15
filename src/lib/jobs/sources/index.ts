@@ -1,4 +1,4 @@
-import { detectCategory, detectRegions, detectSeniority, parseSalaryText } from "../classify";
+import { detectCategory, detectContract, detectEor, detectRegions, detectSeniority, parseSalaryText } from "../classify";
 import { fetchJson, fetchTextRetry, sleep } from "../http";
 import { safeUrl, sanitizeDescription } from "../sanitize";
 import {
@@ -67,6 +67,8 @@ function build(
     tags: r.tags,
     seniority: detectSeniority(r.title, r.seniorityHint),
     employmentType: r.employmentType?.slice(0, 60) || null,
+    contract: detectContract(r.employmentType, r.title, r.tags.join(" "), r.description),
+    eor: detectEor(r.description, r.company),
     locationText: r.location,
     regions: regionsFor(r.location, r.title),
     salaryMin: min,

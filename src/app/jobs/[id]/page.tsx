@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CATEGORY_LABELS, REGION_LABELS, SENIORITY_LABELS, formatSalary, timeAgo } from "@/lib/jobs/labels";
+import { CATEGORY_LABELS, CONTRACT_LABELS, REGION_LABELS, SENIORITY_LABELS, formatSalary, timeAgo } from "@/lib/jobs/labels";
 import { getJob } from "@/lib/jobs/search";
-import { SOURCE_INFO, type Category, type Region, type Seniority, type SourceName } from "@/lib/jobs/types";
+import { SOURCE_INFO, type Category, type Contract, type Region, type Seniority, type SourceName } from "@/lib/jobs/types";
 
 const COUNTRY: Partial<Record<Region, string>> = { USA: "US", CANADA: "CA", UK: "GB", GERMANY: "DE", FRANCE: "FR" };
 
@@ -75,7 +75,14 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               <dt className="text-ardoise">Salaire</dt>
               <dd>{salary ? <span className="salary">{salary}</span> : "Non affiché"}</dd>
             </div>
-            <div className={fact}><dt className="text-ardoise">Contrat</dt><dd>{job.employmentType ?? "Non précisé"}</dd></div>
+            <div className={fact}>
+              <dt className="text-ardoise">Contrat</dt>
+              <dd>{job.contract !== "unknown" ? CONTRACT_LABELS[job.contract as Contract] : (job.employmentType ?? "Non précisé")}</dd>
+            </div>
+            <div className={fact}>
+              <dt className="text-ardoise">Employer of record</dt>
+              <dd>{job.eor ? "Oui, embauche via un prestataire (Deel, Oyster…)" : "Non mentionné"}</dd>
+            </div>
             <div className={fact}>
               <dt className="text-ardoise">Candidats acceptés depuis</dt>
               <dd>{regionsText}{job.locationText ? ` (${job.locationText})` : ""}</dd>

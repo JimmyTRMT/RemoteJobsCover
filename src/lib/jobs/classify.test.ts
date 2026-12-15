@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectCategory, detectRegions, detectSeniority, expandCandidateRegions, parseSalaryText } from "./classify";
+import { detectCategory, detectContract, detectEor, detectRegions, detectSeniority, expandCandidateRegions, parseSalaryText } from "./classify";
 import { filtersFromSearchParams, filtersToSearchParams } from "./filters";
 import { sanitizeDescription, safeUrl } from "./sanitize";
 
@@ -125,5 +125,40 @@ describe("classification fixes", () => {
     const f = filtersFromSearchParams({ minSalary: "6000000", page: "0", days: "400", region: ["UK", "USA"], category: "data,bogus" });
     expect(f).toMatchObject({ minSalary: 5_000_000, page: 1, postedWithinDays: 365, regions: ["UK", "USA"], categories: ["data"] });
     expect(filtersFromSearchParams(Object.fromEntries(filtersToSearchParams(f)))).toEqual({ ...f, page: undefined });
+  });
+});
+
+describe("detectContract", () => {
+  it.each([
+    ["Full Time", "Backend Engineer", "fulltime"],
+    ["contractor", "Backend Engineer", "freelance"],
+    ["Freiberufler / Selbstständiger, Freelance, Berufserfahren", "Entwickler", "freelance"],
+    ["Unbefristeter Arbeitsvertrag, Berufserfahren", "Entwickler", "fulltime"],
+    ["Befristeter Arbeitsvertrag", "Entwickler", "temporary"],
+    ["Werkstudent, Working Student", "Marketing", "internship"],
+    ["part time", "Support Agent", "parttime"],
+    ["", "Freelance React Developer", "freelance"],
+    ["", "Senior Engineer (Contract)", "freelance"],
+    ["", "Contract Manager", "unknown"],
+    [null, "Backend Engineer", "unknown"],
+    ["Permanent Contract (CDI - Contrat à durée indéterminée)", "Manager", "fulltime"],
+  ])("%s / %s", (type, title, expected) => expect(detectContract(type, title)).toBe(expected));
+
+  it("falls back on explicit wording in the ad", () => {
+    expect(detectContract(null, "Video Editor", "", "<p>You will work as an independent contractor.</p>")).toBe("freelance");
+    expect(detectContract("Full Time", "Video Editor", "", "<p>as an independent contractor</p>")).toBe("fulltime");
+  });
+});
+
+describe("detectEor", () => {
+  it("spots an explicit employer of record", () => {
+    expect(detectEor("<p>You will be employed through our Employer of Record.</p>")).toBe(true);
+    expect(detectEor("<p>We hire internationally via Deel.</p>")).toBe(true);
+    expect(detectEor("<p>Hiring through our EOR partner Oyster HR</p>")).toBe(true);
+  });
+  it("ignores unrelated text and the EOR providers' own ads", () => {
+    expect(detectEor("<p>We deal with remote teams and record everything.</p>")).toBe(false);
+    expect(detectEor("<p>We're also not able to offer contractor arrangements or Employer of Record engagements for this position.</p>")).toBe(false);
+    expect(detectEor("<p>Deel is a global payroll platform. Work with Deel customers.</p>", "Deel")).toBe(false);
   });
 });

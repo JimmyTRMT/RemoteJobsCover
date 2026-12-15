@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Filters } from "@/lib/jobs/filters";
-import { CATEGORY_LABELS, REGION_LABELS, SENIORITY_LABELS } from "@/lib/jobs/labels";
-import { CATEGORIES, REGIONS, SENIORITIES, SOURCES, SOURCE_INFO } from "@/lib/jobs/types";
+import { CATEGORY_LABELS, CONTRACT_LABELS, REGION_LABELS, SENIORITY_LABELS } from "@/lib/jobs/labels";
+import { CATEGORIES, CONTRACTS, REGIONS, SENIORITIES, SOURCES, SOURCE_INFO } from "@/lib/jobs/types";
 
 /** The selects only show one value. Extra values ride along as hidden inputs (all of them when the select is unnamed). */
 function Extra({ name, values, all }: { name: string; values?: readonly string[]; all?: boolean }) {
@@ -49,6 +49,14 @@ export function FilterForm({ f }: { f: Filters }) {
         </label>
         <Extra name="seniority" values={f.seniorities} />
         <label className={lab}>
+          Contrat
+          <select name="contract" defaultValue={f.contracts?.[0] ?? ""} className={box}>
+            <option value="">Tous contrats</option>
+            {CONTRACTS.filter((c) => c !== "unknown").map((c) => <option key={c} value={c}>{CONTRACT_LABELS[c]}</option>)}
+          </select>
+        </label>
+        <Extra name="contract" values={f.contracts} />
+        <label className={lab}>
           Source
           <select name="source" defaultValue={f.sources?.[0] ?? ""} className={box}>
             <option value="">Toutes les sources</option>
@@ -74,6 +82,13 @@ export function FilterForm({ f }: { f: Filters }) {
         </label>
         <label className="flex items-center gap-2 text-base">
           <input type="checkbox" name="withSalary" value="1" defaultChecked={f.withSalaryOnly} className="size-4 accent-petrole" /> Avec salaire affiché
+        </label>
+        <label className="flex items-start gap-2 text-base">
+          <input type="checkbox" name="eor" value="1" defaultChecked={f.eorOnly} className="mt-1 size-4 shrink-0 accent-petrole" />
+          <span>
+            Employer of record
+            <span className="block text-sm text-ardoise">Embauche via Deel, Oyster, Remote.com… sans que l&apos;entreprise soit implantée dans ton pays</span>
+          </span>
         </label>
         <div className="flex items-center gap-4">
           <button className="rounded-field bg-petrole px-5 py-2 text-base font-semibold text-blanc hover:bg-petrole-clair">Rechercher</button>

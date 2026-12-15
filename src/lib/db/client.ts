@@ -11,8 +11,8 @@ declare global {
 }
 
 /** Idempotent DDL. Run by PGlite on creation and by the ingest (not on every serverless cold start). */
-export async function ensureSchema(db: DB): Promise<void> {
-  for (const stmt of schema.SCHEMA_DDL.split(";").map((s) => s.trim()).filter(Boolean)) {
+export async function ensureSchema(db: DB, ddl = schema.SCHEMA_DDL): Promise<void> {
+  for (const stmt of ddl.split(";").map((s) => s.trim()).filter(Boolean)) {
     await db.execute(sql.raw(stmt));
   }
 }
@@ -28,6 +28,8 @@ async function create(): Promise<DB> {
     const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
     const client = postgres(url, { max: process.env.VERCEL ? 1 : 5, ssl: isLocal ? false : "verify-full", prepare: false });
     db = drizzle(client, { schema }) as unknown as DB;
+    // New columns must exist before the first search, even if the ingest has not run since the deploy.
+    await ensureSchema(db, schema.MIGRATIONS_DDL);
   } else {
     // Development: embedded PostgreSQL (PGlite) stored in ./.data
     const { PGlite } = await import("@electric-sql/pglite");

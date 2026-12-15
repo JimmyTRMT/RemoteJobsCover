@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   customType,
   index,
   integer,
@@ -23,6 +24,8 @@ export const jobs = pgTable(
     tags: text("tags").array().notNull(),
     seniority: text("seniority").notNull(),
     employmentType: text("employment_type"),
+    contract: text("contract").notNull().default("unknown"),
+    eor: boolean("eor").notNull().default(false),
     locationText: text("location_text").notNull(),
     regions: text("regions").array().notNull(),
     salaryMin: integer("salary_min"),
@@ -50,6 +53,12 @@ export const jobs = pgTable(
 
 export type JobRow = typeof jobs.$inferSelect;
 
+/** Columns added after the first release. Cheap and idempotent, so they also run on cold start in production. */
+export const MIGRATIONS_DDL = `
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS contract text NOT NULL DEFAULT 'unknown';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS eor boolean NOT NULL DEFAULT false;
+`;
+
 /** Idempotent DDL so the app works without a migration step (dev + first deploy). */
 export const SCHEMA_DDL = `
 CREATE TABLE IF NOT EXISTS jobs (
@@ -63,6 +72,8 @@ CREATE TABLE IF NOT EXISTS jobs (
   tags text[] NOT NULL,
   seniority text NOT NULL,
   employment_type text,
+  contract text NOT NULL DEFAULT 'unknown',
+  eor boolean NOT NULL DEFAULT false,
   location_text text NOT NULL,
   regions text[] NOT NULL,
   salary_min integer,
@@ -83,4 +94,5 @@ CREATE INDEX IF NOT EXISTS jobs_published_id_idx ON jobs (published_at DESC, id)
 CREATE INDEX IF NOT EXISTS jobs_category_idx ON jobs (category);
 CREATE INDEX IF NOT EXISTS jobs_regions_idx ON jobs USING gin (regions);
 CREATE INDEX IF NOT EXISTS jobs_search_idx ON jobs USING gin (search_vector);
+${MIGRATIONS_DDL}
 `;

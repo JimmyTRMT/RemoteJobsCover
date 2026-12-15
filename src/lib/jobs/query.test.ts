@@ -54,4 +54,11 @@ describe("sentence parser edge cases", () => {
     expect(parseQuery("plus de 80 000€").filters.minSalary).toBe(80000);
     expect(parseQuery("plus de 3 offres avec 70k").filters.minSalary).toBe(70000);
   });
+
+  it("understands freelance and employer of record", () => {
+    const { filters, summary } = parseQuery("missions freelance en développement via employer of record");
+    expect(filters.contracts).toEqual(["freelance"]);
+    expect(filters.eorOnly).toBe(true);
+    expect(summary).toContain("freelance");
+  });
 });

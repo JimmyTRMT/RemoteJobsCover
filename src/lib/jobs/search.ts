@@ -29,6 +29,8 @@ function where(f: Filters): SQL | undefined {
   }
   if (f.seniorities?.length) c.push(inArray(jobs.seniority, f.seniorities));
   if (f.sources?.length) c.push(inArray(jobs.source, f.sources));
+  if (f.contracts?.length) c.push(inArray(jobs.contract, f.contracts));
+  if (f.eorOnly) c.push(eq(jobs.eor, true));
   if (f.minSalary) c.push(gte(sql`coalesce(${jobs.salaryMax}, ${jobs.salaryMin})`, f.minSalary));
   if (f.withSalaryOnly) c.push(isNotNull(jobs.salaryMin));
   if (f.postedWithinDays) c.push(gte(jobs.publishedAt, new Date(Date.now() - f.postedWithinDays * 86_400_000)));
@@ -45,7 +47,7 @@ export async function searchJobs(f: Filters): Promise<{ items: JobListItem[]; to
     .select({
       id: jobs.id, source: jobs.source, externalId: jobs.externalId, title: jobs.title,
       company: jobs.company, companyLogo: jobs.companyLogo, category: jobs.category, tags: jobs.tags,
-      seniority: jobs.seniority, employmentType: jobs.employmentType, locationText: jobs.locationText,
+      seniority: jobs.seniority, employmentType: jobs.employmentType, contract: jobs.contract, eor: jobs.eor, locationText: jobs.locationText,
       regions: jobs.regions, salaryMin: jobs.salaryMin, salaryMax: jobs.salaryMax,
       salaryCurrency: jobs.salaryCurrency, salaryPeriod: jobs.salaryPeriod, sourceUrl: jobs.sourceUrl,
       applyUrl: jobs.applyUrl, publishedAt: jobs.publishedAt, firstSeenAt: jobs.firstSeenAt, lastSeenAt: jobs.lastSeenAt,

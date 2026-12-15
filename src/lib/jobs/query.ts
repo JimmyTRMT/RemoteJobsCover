@@ -1,6 +1,6 @@
 import type { Filters } from "./filters";
 import { CATEGORY_LABELS, REGION_LABELS, SENIORITY_LABELS } from "./labels";
-import type { Category, Region, Seniority } from "./types";
+import type { Category, Region, Seniority, Contract } from "./types";
 
 export interface QueryResult {
   filters: Filters;
@@ -74,6 +74,18 @@ const SENIORITY_WORDS: Array<[Seniority, RegExp]> = [
   ["lead", /\b(lead|engineering manager|principal|staff|head of|directeur)\b/],
 ];
 
+const CONTRACT_SHORT: Record<Contract, string> = {
+  fulltime: "salarié", parttime: "temps partiel", freelance: "freelance",
+  internship: "stage", temporary: "CDD", unknown: "contrat non précisé",
+};
+
+const CONTRACT_WORDS: Array<[Contract, RegExp]> = [
+  ["freelance", /\b(freelances?|free-lances?|independants?|contractors?|contrats? de prestation|en mission|missions? freelance|auto-?entrepreneur|portage salarial)\b/],
+  ["parttime", /\b(temps partiel|mi-temps|part[- ]time)\b/],
+  ["temporary", /\b(cdd|temporaire|interim|fixed[- ]term)\b/],
+  ["fulltime", /\b(cdi|temps plein|full[- ]time|salarie|permanent)\b/],
+];
+
 /** "62,5" -> 62.5, "60.000" / "60,000" -> 60000, "80 000" -> 80000; with a k suffix the result is x1000. */
 function parseAmount(raw: string, k: boolean): number {
   const s = raw.replace(/\s/g, "");
@@ -99,6 +111,10 @@ export function parseQuery(raw: string): QueryResult {
 
   const sen = SENIORITY_WORDS.filter(([, re]) => re.test(t)).map(([s]) => s);
   if (sen.length) f.seniorities = sen;
+
+  const contracts = CONTRACT_WORDS.filter(([, re]) => re.test(t)).map(([c]) => c);
+  if (contracts.length) f.contracts = contracts;
+  if (/\b(employer of records?|eor|deel|oyster|remote\.com)\b/.test(t)) f.eorOnly = true;
 
   // "plus de 60k", "> 80 000", "minimum 50000€", "au moins 62,5k"
   if (/(?:plus de|au moins|minimum|min\.?|>|more than|at least|over)\s*\d/.test(t)) {
@@ -126,6 +142,8 @@ function describe(f: Filters): string {
   else if (f.categories) parts.push(f.categories.map((c) => CATEGORY_LABELS[c]).join(", "));
   else parts.push("toutes les offres");
   if (f.seniorities) parts.push(`niveau ${f.seniorities.map((s) => SENIORITY_LABELS[s]).join("/")}`);
+  if (f.contracts) parts.push(`en ${f.contracts.map((c) => CONTRACT_SHORT[c]).join(" ou ")}`);
+  if (f.eorOnly) parts.push("via un employer of record");
   if (f.regions) parts.push(`ouvertes depuis ${f.regions.map((r) => REGION_LABELS[r]).join(", ")} (ou le monde entier)`);
   if (f.worldwideOnly) parts.push("ouvertes au monde entier");
   if (f.minSalary) parts.push(`salaire ≥ ${f.minSalary.toLocaleString("fr-FR")}`);

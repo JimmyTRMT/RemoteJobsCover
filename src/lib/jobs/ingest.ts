@@ -37,6 +37,8 @@ async function upsert(list: NormalizedJob[]) {
           tags: sql`excluded.tags`,
           seniority: sql`excluded.seniority`,
           employmentType: sql`excluded.employment_type`,
+          contract: sql`excluded.contract`,
+          eor: sql`excluded.eor`,
           locationText: sql`excluded.location_text`,
           regions: sql`excluded.regions`,
           salaryMin: sql`excluded.salary_min`,

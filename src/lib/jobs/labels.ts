@@ -1,4 +1,4 @@
-import type { Category, Region, Seniority } from "./types";
+import type { Category, Contract, Region, Seniority } from "./types";
 
 export const REGION_LABELS: Record<Region, string> = {
   WORLDWIDE: "Monde entier",
@@ -42,6 +42,17 @@ export const SENIORITY_LABELS: Record<Seniority, string> = {
   lead: "Lead / Manager",
   unknown: "Non précisé",
 };
+
+export const CONTRACT_LABELS: Record<Contract, string> = {
+  fulltime: "Salarié, temps plein",
+  parttime: "Temps partiel",
+  freelance: "Freelance / contrat",
+  internship: "Stage / alternance",
+  temporary: "CDD / temporaire",
+  unknown: "Non précisé",
+};
+
+export const EOR_LABEL = "Via un employer of record";
 
 const PERIOD: Record<string, string> = { year: "/an", month: "/mois", hour: "/h", unknown: "" };
 

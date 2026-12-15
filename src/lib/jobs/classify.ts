@@ -1,4 +1,4 @@
-import type { Category, Region, Seniority } from "./types";
+import type { Category, Contract, Region, Seniority } from "./types";
 
 const REGION_PATTERNS: Array<[Region, RegExp]> = [
   ["WORLDWIDE", /\b(worldwide|anywhere|global(ly)?|remote\s*-?\s*world|international|all countries)\b/i],
@@ -87,6 +87,58 @@ export function detectSeniority(title: string, hint = ""): Seniority {
   if (/\b(lead|principal|staff|head of|director|vp|chief|engineering manager)\b/i.test(t)) return "lead";
   if (/\b(mid|intermediate|middle)\b/i.test(t)) return "mid";
   return "unknown";
+}
+
+const CONTRACT_PATTERNS: Array<[Contract, RegExp]> = [
+  ["freelance", /\b(freelanc\w*|contractor|(?<!permanent |fixed[- ]term )contract|freiberuf\w*|selbstst\w*|zzp|self[- ]employed|independent|1099)\b/i],
+  ["internship", /\b(intern|internship|praktikum|werkstudent|working student|apprentice\w*|alternance|stage)\b/i],
+  ["temporary", /\b(temporary|fixed[- ]term|befristet\w*|cdd|seasonal)\b/i],
+  ["parttime", /\b(part[- ]?time|teilzeit|temps partiel)\b/i],
+  ["fulltime", /\b(full[- ]?time|permanent|unbefristet\w*|festanstellung|cdi)\b/i],
+];
+
+// Title and tags are noisier ("Contract Manager"), so only explicit wording counts there.
+const CONTRACT_TITLE_PATTERNS: Array<[Contract, RegExp]> = [
+  ["freelance", /\b(freelanc\w*|contractor)\b|\(contract\)|\bcontract (role|position|job|basis|only)\b|[-|,]\s*contract\s*$/i],
+  ["internship", /\b(internship|intern|praktikum|werkstudent)\b/i],
+  ["parttime", /\bpart[- ]?time\b/i],
+];
+
+const FREELANCE_IN_TEXT = /\b(as an? independent contractor|independent contractor (role|position|agreement|basis)|this is an? (freelance|contract|contractor) (role|position|opportunity)|on a (freelance|contract) basis|freelance (role|position|opportunity))\b/i;
+
+const plainText = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ").slice(0, 60_000);
+
+/** The source's job type wins; the title and tags fill in when it is missing, then explicit wording in the ad. */
+export function detectContract(employmentType: string | null | undefined, title = "", tags = "", descriptionHtml = ""): Contract {
+  for (const [c, re] of CONTRACT_PATTERNS) if (employmentType && re.test(employmentType)) return c;
+  for (const [c, re] of CONTRACT_TITLE_PATTERNS) if (re.test(`${title} ${tags}`)) return c;
+  if (descriptionHtml && FREELANCE_IN_TEXT.test(plainText(descriptionHtml))) return "freelance";
+  return "unknown";
+}
+
+const EOR_PROVIDERS = "deel|oyster(?:\\s?hr)?|remote\\.com|velocity global|papaya global|omnipresent|globalization partners|g-p\\.com";
+const EOR_PROVIDER_RE = new RegExp(`\\b(${EOR_PROVIDERS})\\b`, "i");
+const EOR_MENTION_RE = new RegExp(
+  `\\bemployer[- ]of[- ]record\\b|\\bEOR\\b|\\b(through|via|using|with|by|on)\\s+(our\\s+)?(eor\\s+(partner|provider)\\s+)?(${EOR_PROVIDERS})\\b`,
+  "gi",
+);
+// "We are not able to offer ... Employer of Record engagements" must not count.
+const NEGATION_BEFORE = /\b(not|no|unable|cannot|can't|won't|don't|doesn't|without|nor)\b[^.!?]{0,80}$/i;
+
+/**
+ * True when the ad says the hire goes through an employer of record, which usually means
+ * the job is open to countries where the company has no legal entity. Ads posted by the
+ * EOR providers themselves describe their product, so they do not count.
+ */
+export function detectEor(descriptionHtml: string, company = ""): boolean {
+  if (EOR_PROVIDER_RE.test(company)) return false;
+  const text = plainText(descriptionHtml);
+  for (const m of text.matchAll(EOR_MENTION_RE)) {
+    // "eor" in lowercase is too ambiguous; the acronym has to be written in capitals.
+    if (/^eor$/i.test(m[0]) && m[0] !== "EOR") continue;
+    if (!NEGATION_BEFORE.test(text.slice(Math.max(0, m.index - 120), m.index))) return true;
+  }
+  return false;
 }
 
 /** Parses "$80k - $120k", "80,000-120,000 USD", "€60000" into a yearly-ish range. */

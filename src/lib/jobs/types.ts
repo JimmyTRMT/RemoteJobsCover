@@ -40,6 +40,10 @@ export type Category = (typeof CATEGORIES)[number];
 export const SENIORITIES = ["intern", "junior", "mid", "senior", "lead", "unknown"] as const;
 export type Seniority = (typeof SENIORITIES)[number];
 
+/** Normalized contract type, detected from the source's job type, then the title and tags. */
+export const CONTRACTS = ["fulltime", "parttime", "freelance", "internship", "temporary", "unknown"] as const;
+export type Contract = (typeof CONTRACTS)[number];
+
 export const SOURCES = [
   "himalayas",
   "remotive",
@@ -77,6 +81,9 @@ export const NormalizedJobSchema = z.object({
   tags: z.array(z.string().max(60)).max(40),
   seniority: z.enum(SENIORITIES),
   employmentType: z.string().max(60).nullable(),
+  contract: z.enum(CONTRACTS),
+  /** Hired through an employer of record (Deel, Oyster, Remote.com...), so open to countries where the company has no entity. */
+  eor: z.boolean(),
   locationText: z.string().max(500),
   regions: z.array(z.enum(REGIONS)).min(1),
   salaryMin: z.number().int().nonnegative().max(10_000_000).nullable(),

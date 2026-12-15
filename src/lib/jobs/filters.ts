@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORIES, REGIONS, SENIORITIES, SOURCES } from "./types";
+import { CATEGORIES, CONTRACTS, REGIONS, SENIORITIES, SOURCES } from "./types";
 
 /** Search filters, shared by the URL query string and /api/query. */
 export const FiltersSchema = z.object({
@@ -9,6 +9,8 @@ export const FiltersSchema = z.object({
   worldwideOnly: z.boolean().optional(),
   seniorities: z.array(z.enum(SENIORITIES)).max(SENIORITIES.length).optional(),
   sources: z.array(z.enum(SOURCES)).max(SOURCES.length).optional(),
+  contracts: z.array(z.enum(CONTRACTS)).max(CONTRACTS.length).optional(),
+  eorOnly: z.boolean().optional(),
   minSalary: z.number().int().min(0).max(5_000_000).optional(),
   withSalaryOnly: z.boolean().optional(),
   postedWithinDays: z.number().int().min(1).max(365).optional(),
@@ -42,6 +44,8 @@ export function filtersFromSearchParams(sp: Record<string, string | string[] | u
     worldwideOnly: bool(sp.worldwide),
     seniorities: pick(list(sp.seniority), SENIORITIES),
     sources: pick(list(sp.source), SOURCES),
+    contracts: pick(list(sp.contract), CONTRACTS),
+    eorOnly: bool(sp.eor),
     minSalary: int(sp.minSalary, 0, 5_000_000),
     withSalaryOnly: bool(sp.withSalary),
     postedWithinDays: int(sp.days, 1, 365),
@@ -65,6 +69,8 @@ export function filtersToSearchParams(f: Filters): URLSearchParams {
   if (f.worldwideOnly) p.set("worldwide", "1");
   if (f.seniorities?.length) p.set("seniority", f.seniorities.join(","));
   if (f.sources?.length) p.set("source", f.sources.join(","));
+  if (f.contracts?.length) p.set("contract", f.contracts.join(","));
+  if (f.eorOnly) p.set("eor", "1");
   if (f.minSalary) p.set("minSalary", String(f.minSalary));
   if (f.withSalaryOnly) p.set("withSalary", "1");
   if (f.postedWithinDays) p.set("days", String(f.postedWithinDays));
