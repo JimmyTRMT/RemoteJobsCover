@@ -7,6 +7,7 @@
  * |               |                                       |   free tiers, then paid plans, same variable) |
  * | Rate limiting | RATE_LIMIT_STORE=memory               | RATE_LIMIT_STORE=upstash (+ UPSTASH_REDIS_*)  |
  * | Job volume    | HIMALAYAS_MAX_PAGES=50 (~1 000 jobs)  | raise it (bigger DB, longer cron)             |
+ * |               | HIMALAYAS_FREELANCE_PAGES=25 (~500)   | raise it for more freelance jobs              |
  */
 
 type RateLimitStore = "memory" | "upstash";

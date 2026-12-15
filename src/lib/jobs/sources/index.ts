@@ -99,11 +99,40 @@ const compact = (jobs: Array<NormalizedJob | null>) => jobs.filter((j): j is Nor
 
 // ---------------------------------------------------------------------------
 
-/** https://himalayas.app/api : cursor pagination, 100k+ remote jobs. */
+/** Maps one Himalayas job (same shape on the browse feed and the search endpoint). */
+function himalayasJob(j: Raw): NormalizedJob | null {
+  return build("himalayas", {
+    externalId: str(j.guid).split("/jobs/").pop() || str(j.guid),
+    title: str(j.title),
+    company: str(j.companyName),
+    logo: j.companyLogo,
+    tags: arr(j.categories).map((c) => c.replace(/-/g, " ")),
+    categoryHint: arr(j.parentCategories).join(" "),
+    seniorityHint: arr(j.seniority).join(" "),
+    employmentType: str(j.employmentType),
+    location: arr(j.locationRestrictions).join(", "),
+    salaryMin: num(j.minSalary),
+    salaryMax: num(j.maxSalary),
+    salaryCurrency: str(j.currency) || null,
+    salaryPeriod: period(j.salaryPeriod),
+    description: str(j.description),
+    sourceUrl: j.guid,
+    // API terms: every Apply action must use applicationLink.
+    applyUrl: j.applicationLink,
+    publishedAt: date(j.pubDate),
+  });
+}
+
+/**
+ * https://himalayas.app/api : the browse feed (cursor pagination) brings the newest jobs of every kind,
+ * then the search endpoint adds the most recent freelance (Contractor) jobs, which the feed alone undersamples.
+ * Terms: Apply goes through applicationLink, Himalayas is credited, no JobPosting structured data.
+ */
 export const himalayas: JobSource = {
   name: "himalayas",
   async fetchJobs() {
     const maxPages = Number(process.env.HIMALAYAS_MAX_PAGES ?? 50);
+    const freelancePages = Number(process.env.HIMALAYAS_FREELANCE_PAGES ?? 25);
     const out: NormalizedJob[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < maxPages; page++) {
@@ -118,30 +147,30 @@ export const himalayas: JobSource = {
         throw e;
       }
       for (const j of data.jobs ?? []) {
-        const job = build("himalayas", {
-          externalId: str(j.guid).split("/jobs/").pop() || str(j.guid),
-          title: str(j.title),
-          company: str(j.companyName),
-          logo: j.companyLogo,
-          tags: arr(j.categories).map((c) => c.replace(/-/g, " ")),
-          categoryHint: arr(j.parentCategories).join(" "),
-          seniorityHint: arr(j.seniority).join(" "),
-          employmentType: str(j.employmentType),
-          location: arr(j.locationRestrictions).join(", "),
-          salaryMin: num(j.minSalary),
-          salaryMax: num(j.maxSalary),
-          salaryCurrency: str(j.currency) || null,
-          salaryPeriod: period(j.salaryPeriod),
-          description: str(j.description),
-          sourceUrl: j.guid,
-          applyUrl: j.applicationLink,
-          publishedAt: date(j.pubDate),
-        });
+        const job = himalayasJob(j);
         if (job) out.push(job);
       }
       cursor = data.nextCursor;
       if (!cursor || !data.jobs?.length) break;
       await sleep(500); // be polite
+    }
+    for (let page = 1; page <= freelancePages; page++) {
+      const url = new URL("https://himalayas.app/jobs/api/search");
+      url.searchParams.set("employment_type", "Contractor");
+      url.searchParams.set("sort", "recent");
+      url.searchParams.set("page", String(page));
+      let data: { jobs?: Raw[] };
+      try {
+        await sleep(500);
+        data = await fetchJson(url.toString());
+      } catch {
+        break; // the freelance pass is a bonus: never fail the whole source for it
+      }
+      for (const j of data.jobs ?? []) {
+        const job = himalayasJob(j);
+        if (job) out.push(job);
+      }
+      if (!data.jobs?.length) break;
     }
     return out;
   },

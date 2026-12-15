@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORY_LABELS, CONTRACT_LABELS, REGION_LABELS, SENIORITY_LABELS, formatSalary, timeAgo } from "@/lib/jobs/labels";
 import { getJob } from "@/lib/jobs/search";
 import { SOURCE_INFO, type Category, type Contract, type Region, type Seniority, type SourceName } from "@/lib/jobs/types";
 
-const COUNTRY: Partial<Record<Region, string>> = { USA: "US", CANADA: "CA", UK: "GB", GERMANY: "DE", FRANCE: "FR" };
-
-const UNIT: Record<string, string> = { year: "YEAR", month: "MONTH", hour: "HOUR" };
-
+// No JobPosting structured data: the sources (Himalayas, Remotive...) forbid passing their jobs to Google Jobs.
 const stripHtml = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -28,25 +24,6 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const id = decodeId((await params).id);
   const job = await getJob(id);
   if (!job) notFound();
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const countries = job.regions.map((r) => COUNTRY[r as Region]).filter((c): c is string => !!c);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "JobPosting",
-    title: job.title,
-    description: job.descriptionHtml,
-    datePosted: job.publishedAt.toISOString(),
-    hiringOrganization: { "@type": "Organization", name: job.company },
-    jobLocationType: "TELECOMMUTE",
-    ...(countries.length && { applicantLocationRequirements: countries.map((c) => ({ "@type": "Country", name: c })) }),
-    ...(job.salaryMin && job.salaryCurrency && UNIT[job.salaryPeriod ?? ""] && {
-      baseSalary: {
-        "@type": "MonetaryAmount",
-        currency: job.salaryCurrency,
-        value: { "@type": "QuantitativeValue", minValue: job.salaryMin, maxValue: job.salaryMax ?? job.salaryMin, unitText: UNIT[job.salaryPeriod ?? ""] },
-      },
-    }),
-  };
   const salary = formatSalary(job);
   const src = SOURCE_INFO[job.source as SourceName];
 
@@ -55,11 +32,6 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
   return (
     <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 sm:px-6">
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
       <Link href="/" className="underline underline-offset-4 hover:text-ardoise">Retour aux offres</Link>
       <h1 className="break-words-safe mt-6 max-w-[24ch] font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl" style={{ fontStretch: "85%" }}>
         {job.title}
