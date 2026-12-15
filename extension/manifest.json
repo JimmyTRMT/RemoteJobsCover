@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Télétravail Monde, pré-remplissage",
+  "version": "0.1.0",
+  "description": "Pré-remplit les formulaires de candidature avec ton profil. Tu relis et tu envoies toi-même.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": [
+    "https://*.greenhouse.io/*",
+    "https://jobs.lever.co/*",
+    "https://jobs.ashbyhq.com/*",
+    "https://apply.workable.com/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://*.smartrecruiters.com/*",
+    "https://*.recruitee.com/*",
+    "https://*.breezy.hr/*",
+    "https://*.teamtailor.com/*"
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "Pré-remplir la candidature" },
+  "options_page": "options.html",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  }
+}

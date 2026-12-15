@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+:root {
+  --brouillard: #edf1f2;
+  --blanc: #ffffff;
+  --petrole: #10343f;
+  --ardoise: #4f6670;
+  --ligne: #c9d4d8;
+  --ambre: #f0b429;
+  --erreur: #9b1c1c;
+  --petrole-clair: #1b4857;
+  --survol: #f4f7f8;
+}
+
+@theme inline {
+  --color-brouillard: var(--brouillard);
+  --color-blanc: var(--blanc);
+  --color-petrole: var(--petrole);
+  --color-ardoise: var(--ardoise);
+  --color-ligne: var(--ligne);
+  --color-ambre: var(--ambre);
+  --color-erreur: var(--erreur);
+  --color-petrole-clair: var(--petrole-clair);
+  --color-survol: var(--survol);
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --radius-field: 6px;
+}
+
+html {
+  color-scheme: light;
+  background: var(--brouillard);
+  color: var(--petrole);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+body {
+  background: var(--brouillard);
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 80%;
+  font-optical-sizing: auto;
+  font-size: clamp(2.2rem, 7vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one place Ambre appears besides focus: a marker under the salary figure. */
+.salary {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ambre);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  /* Ambre alone is weak on a light background: Pétrole ring inside, Ambre outline outside. */
+  outline: 3px solid var(--ambre);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--petrole);
+}
+
+a, button, summary, label, select {
+  touch-action: manipulation;
+}
+
+/* Long titles and company names must not push the layout. */
+.break-words-safe {
+  overflow-wrap: anywhere;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  background: var(--petrole);
+  color: var(--blanc);
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.job-row:hover {
+  background-color: var(--survol);
+}
+
+/* Job description, rendered from sanitized HTML. */
+.description {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+.description p { margin: 0.9em 0; }
+.description ul, .description ol { margin: 0.9em 0; padding-left: 1.3em; }
+.description ul { list-style: disc; }
+.description ol { list-style: decimal; }
+.description li { margin: 0.3em 0; }
+.description h1, .description h2, .description h3, .description h4 {
+  margin: 1.6em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.description h1, .description h2 { font-size: 1.35rem; }
+.description h3, .description h4 { font-size: 1.15rem; }
+.description a { text-decoration: underline; text-underline-offset: 3px; }
+.description strong { font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Filters: collapsible on mobile, always open from lg up. */
+@media (min-width: 64rem) {
+  .filters > summary { display: none; }
+  .filters::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+}

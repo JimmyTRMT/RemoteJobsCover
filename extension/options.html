@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Profil de pré-remplissage</title>
+<style>body{font:14px system-ui;max-width:640px;margin:2rem auto;padding:0 1rem}button,input{margin:.4rem 0}code{background:#eee;padding:0 .2rem}</style>
+</head>
+<body>
+  <h1>Ton profil de candidature</h1>
+  <p>1. Sur le site, va dans <strong>Mon profil</strong> puis <strong>Exporter pour l'extension</strong>.<br>2. Importe le fichier ici. 3. Ajoute ton CV en PDF (optionnel).</p>
+  <p>Tout reste sur ton ordinateur (<code>chrome.storage.local</code>). Rien n'est envoyé ailleurs.</p>
+  <label>Profil (.json) <input id="profile" type="file" accept="application/json"></label><br>
+  <label>CV (.pdf, 5 Mo max) <input id="cv" type="file" accept="application/pdf"></label><br>
+  <button id="clear">Tout effacer</button>
+  <p id="status" role="status"></p>
+  <pre id="summary"></pre>
+  <script src="options.js"></script>
+</body>
+</html>
